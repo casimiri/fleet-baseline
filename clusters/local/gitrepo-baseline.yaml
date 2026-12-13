@@ -8,7 +8,7 @@ metadata:
   namespace: fleet-local
 spec:
   # CHANGE-ME: the HTTPS URL of your own copy of this repository.
-  repo: https://github.com/CHANGE-ME/fleet-baseline
+  repo: https://github.com/casimiri/fleet-baseline
   branch: main
   # Every directory below baseline/ that contains a fleet.yaml becomes one bundle.
   paths:
