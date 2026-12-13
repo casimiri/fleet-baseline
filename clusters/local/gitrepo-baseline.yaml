@@ -1,0 +1,20 @@
+# Fleet entry point for the local (Rancher) cluster.
+# Apply once with:  kubectl apply -f clusters/local/gitrepo-baseline.yaml
+# After that, every change under baseline/ is deployed by a git push.
+apiVersion: fleet.cattle.io/v1alpha1
+kind: GitRepo
+metadata:
+  name: baseline
+  namespace: fleet-local
+spec:
+  # CHANGE-ME: the HTTPS URL of your own copy of this repository.
+  repo: https://github.com/CHANGE-ME/fleet-baseline
+  branch: main
+  # Every directory below baseline/ that contains a fleet.yaml becomes one bundle.
+  paths:
+    - baseline
+  pollingInterval: 30s
+  # For a private repository, create the secret from Part 6 and uncomment:
+  # clientSecretName: git-auth
+  # No targets: in fleet-local this deploys to the "default" cluster group,
+  # which contains only the local cluster.

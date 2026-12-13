@@ -1,0 +1,8 @@
+# Platform namespaces. Every other bundle depends on this one, so that the
+# namespaces (and their labels) exist before anything is installed into them.
+labels:
+  baseline.lab/component: namespaces
+helm:
+  releaseName: baseline-namespaces
+  # Adopt a namespace that already exists instead of failing on it.
+  takeOwnership: true

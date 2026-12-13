@@ -1,0 +1,43 @@
+# baseline.lab/tier=platform marks namespaces owned by the platform team.
+# Tenant namespaces (see 90-bookinfo) carry their own labels.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kyverno
+  labels:
+    baseline.lab/tier: platform
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: istio-system
+  labels:
+    baseline.lab/tier: platform
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: istio-ingress
+  labels:
+    baseline.lab/tier: platform
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    baseline.lab/tier: platform
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: logging
+  labels:
+    baseline.lab/tier: platform
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tracing
+  labels:
+    baseline.lab/tier: platform

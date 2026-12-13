@@ -1,0 +1,13 @@
+# Glue between the monitoring stack and the other components:
+# Grafana data sources for Loki and Jaeger, and scrape configs for Istio and Jaeger.
+labels:
+  baseline.lab/component: monitoring-config
+helm:
+  releaseName: baseline-monitoring-config
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: namespaces
+  - selector:
+      matchLabels:
+        baseline.lab/component: prometheus-crds

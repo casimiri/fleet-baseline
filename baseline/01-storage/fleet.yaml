@@ -1,0 +1,12 @@
+# RKE2 ships no StorageClass. local-path-provisioner gives the lab real
+# PersistentVolumeClaims backed by a directory on the node.
+# local-path-storage.yaml is the upstream v0.0.38 manifest, with one change:
+# the StorageClass is annotated as the cluster default.
+labels:
+  baseline.lab/component: storage
+helm:
+  releaseName: baseline-storage
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: namespaces

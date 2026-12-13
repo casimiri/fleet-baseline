@@ -1,0 +1,25 @@
+# Istio CRDs and cluster-wide resources.
+defaultNamespace: istio-system
+labels:
+  baseline.lab/component: istio-base
+helm:
+  releaseName: istio-base
+  repo: https://blob.istio.io/istio-release/charts
+  chart: base
+  version: 1.32.1
+  values:
+    defaultRevision: default
+# istiod rewrites these two fields at runtime. Without the patch, Fleet
+# reports the bundle as Modified.
+diff:
+  comparePatches:
+    - apiVersion: admissionregistration.k8s.io/v1
+      kind: ValidatingWebhookConfiguration
+      name: istiod-default-validator
+      operations:
+        - {"op": "remove", "path": "/webhooks/0/clientConfig/caBundle"}
+        - {"op": "remove", "path": "/webhooks/0/failurePolicy"}
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: namespaces

@@ -1,0 +1,12 @@
+# Network policies for the platform namespaces.
+# Pattern: deny all ingress, then allow exactly what each component serves.
+# Egress stays open for platform components; tenant namespaces get a full
+# default-deny from the Kyverno policy in 12-kyverno-policies.
+labels:
+  baseline.lab/component: network-policies
+helm:
+  releaseName: baseline-network-policies
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: namespaces

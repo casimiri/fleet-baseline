@@ -1,0 +1,78 @@
+# Gives every tenant namespace a default-deny NetworkPolicy plus DNS egress.
+# Trigger: a Namespace labelled baseline.lab/netpol=default-deny.
+# synchronize: Kyverno recreates the policies if someone deletes or edits them.
+# generateExisting: namespaces that already carry the label are handled too.
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: tenant-default-netpol
+  annotations:
+    policies.kyverno.io/title: Tenant default network policies
+    policies.kyverno.io/category: Baseline lab
+    policies.kyverno.io/subject: Namespace, NetworkPolicy
+spec:
+  evaluation:
+    synchronize:
+      enabled: true
+    generateExisting:
+      enabled: true
+  matchConstraints:
+    objectSelector:
+      matchLabels:
+        baseline.lab/netpol: default-deny
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["namespaces"]
+  variables:
+    - name: nsName
+      expression: object.metadata.name
+    - name: downstream
+      expression: >-
+        [
+          {
+            "kind": dyn("NetworkPolicy"),
+            "apiVersion": dyn("networking.k8s.io/v1"),
+            "metadata": dyn({
+              "name": "default-deny-all",
+              "namespace": string(variables.nsName)
+            }),
+            "spec": dyn({
+              "podSelector": dyn({}),
+              "policyTypes": dyn(["Ingress", "Egress"])
+            })
+          },
+          {
+            "kind": dyn("NetworkPolicy"),
+            "apiVersion": dyn("networking.k8s.io/v1"),
+            "metadata": dyn({
+              "name": "allow-dns-egress",
+              "namespace": string(variables.nsName)
+            }),
+            "spec": dyn({
+              "podSelector": dyn({}),
+              "policyTypes": dyn(["Egress"]),
+              "egress": dyn([
+                {
+                  "to": dyn([
+                    {
+                      "namespaceSelector": dyn({
+                        "matchLabels": dyn({"kubernetes.io/metadata.name": "kube-system"})
+                      }),
+                      "podSelector": dyn({
+                        "matchLabels": dyn({"k8s-app": "kube-dns"})
+                      })
+                    }
+                  ]),
+                  "ports": dyn([
+                    {"protocol": dyn("UDP"), "port": dyn(53)},
+                    {"protocol": dyn("TCP"), "port": dyn(53)}
+                  ])
+                }
+              ])
+            })
+          }
+        ]
+  generate:
+    - expression: generator.Apply(variables.nsName, variables.downstream)

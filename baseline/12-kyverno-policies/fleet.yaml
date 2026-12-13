@@ -1,0 +1,9 @@
+# The lab's own policies, as plain manifests.
+labels:
+  baseline.lab/component: kyverno-policies
+helm:
+  releaseName: baseline-kyverno-policies
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: kyverno

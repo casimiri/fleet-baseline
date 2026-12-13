@@ -1,0 +1,9 @@
+# Mesh-wide Istio settings that are Istio custom resources.
+labels:
+  baseline.lab/component: istio-config
+helm:
+  releaseName: baseline-istio-config
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: istiod

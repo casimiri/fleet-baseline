@@ -1,0 +1,64 @@
+# Istio control plane, sidecar mode.
+defaultNamespace: istio-system
+labels:
+  baseline.lab/component: istiod
+helm:
+  releaseName: istiod
+  repo: https://blob.istio.io/istio-release/charts
+  chart: istiod
+  version: 1.32.1
+  values:
+    pilot:
+      autoscaleEnabled: false
+      # Sidecars rely on the istio-cni agent instead of a privileged init container.
+      cni:
+        enabled: true
+      resources:
+        requests:
+          cpu: 200m
+          memory: 512Mi
+    global:
+      proxy:
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+    meshConfig:
+      # JSON access logs on stdout; Alloy ships them to Loki. The trace_id
+      # field is what links a log line to its trace in Grafana.
+      accessLogFile: /dev/stdout
+      accessLogEncoding: JSON
+      accessLogFormat: '{"start_time":"%START_TIME%","method":"%REQ(:METHOD)%","path":"%REQ(X-ENVOY-ORIGINAL-PATH?:PATH)%","protocol":"%PROTOCOL%","response_code":"%RESPONSE_CODE%","response_flags":"%RESPONSE_FLAGS%","duration_ms":"%DURATION%","upstream_host":"%UPSTREAM_HOST%","upstream_cluster":"%UPSTREAM_CLUSTER%","authority":"%REQ(:AUTHORITY)%","request_id":"%REQ(X-REQUEST-ID)%","trace_id":"%TRACE_ID%"}'
+      enableTracing: true
+      # Sidecars send spans over OTLP/gRPC straight to Jaeger.
+      # 24-istio-config turns this provider on with a Telemetry resource.
+      extensionProviders:
+        - name: jaeger-otlp
+          opentelemetry:
+            service: jaeger.tracing.svc.cluster.local
+            port: 4317
+# istiod injects the CA bundle into its own webhooks and tightens the
+# validator's failurePolicy. Ignore those fields when comparing with Git.
+diff:
+  comparePatches:
+    - apiVersion: admissionregistration.k8s.io/v1
+      kind: ValidatingWebhookConfiguration
+      name: istio-validator-istio-system
+      operations:
+        - {"op": "remove", "path": "/webhooks/0/clientConfig/caBundle"}
+        - {"op": "remove", "path": "/webhooks/0/failurePolicy"}
+    - apiVersion: admissionregistration.k8s.io/v1
+      kind: MutatingWebhookConfiguration
+      name: istio-sidecar-injector
+      operations:
+        - {"op": "remove", "path": "/webhooks/0/clientConfig/caBundle"}
+        - {"op": "remove", "path": "/webhooks/1/clientConfig/caBundle"}
+        - {"op": "remove", "path": "/webhooks/2/clientConfig/caBundle"}
+        - {"op": "remove", "path": "/webhooks/3/clientConfig/caBundle"}
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: istio-base
+  - selector:
+      matchLabels:
+        baseline.lab/component: istio-cni

@@ -1,0 +1,16 @@
+# The labels are the tenant's contract with the platform.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: bookinfo
+  labels:
+    baseline.lab/tier: tenant
+    # Istio: inject a sidecar into every pod.
+    istio-injection: enabled
+    # Kyverno: enforce the Deny policies here (12-kyverno-policies).
+    baseline.lab/enforce: "true"
+    # Kyverno: generate default-deny-all and allow-dns-egress here.
+    baseline.lab/netpol: default-deny
+    # Kubernetes Pod Security admission, enforced by the API server itself.
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted

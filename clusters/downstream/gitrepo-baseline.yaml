@@ -1,0 +1,24 @@
+# The same baseline for downstream clusters (Part 15).
+# Rancher puts imported clusters in the fleet-default workspace. Any cluster
+# there that carries the label baseline=true receives every bundle.
+#
+# Apply with:  kubectl apply -f clusters/downstream/gitrepo-baseline.yaml
+apiVersion: fleet.cattle.io/v1alpha1
+kind: GitRepo
+metadata:
+  name: baseline
+  namespace: fleet-default
+spec:
+  # CHANGE-ME: the HTTPS URL of your own copy of this repository.
+  repo: https://github.com/CHANGE-ME/fleet-baseline
+  branch: main
+  paths:
+    - baseline
+  pollingInterval: 30s
+  # For a private repository, create the git-auth secret in fleet-default too:
+  # clientSecretName: git-auth
+  targets:
+    - name: baseline
+      clusterSelector:
+        matchLabels:
+          baseline: "true"

@@ -1,0 +1,103 @@
+# kube-prometheus-stack is deployed with a HelmOp instead of a fleet.yaml bundle.
+# Reason: a GitRepo bundle stores every chart file in etcd, and this chart
+# (about 1.5 MB once compressed) sits at etcd's 1.5 MiB request limit.
+# A HelmOp only stores a reference; the Fleet agent pulls the chart itself.
+#
+# Apply with:  kubectl apply -f clusters/local/helmop-monitoring.yaml
+apiVersion: fleet.cattle.io/v1alpha1
+kind: HelmOp
+metadata:
+  name: monitoring
+  namespace: fleet-local
+spec:
+  labels:
+    baseline.lab/component: monitoring
+  defaultNamespace: monitoring
+  dependsOn:
+    - selector:
+        matchLabels:
+          baseline.lab/component: namespaces
+    - selector:
+        matchLabels:
+          baseline.lab/component: storage
+    - selector:
+        matchLabels:
+          baseline.lab/component: prometheus-crds
+  helm:
+    releaseName: kps
+    repo: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    version: 96.2.1
+    values:
+      fullnameOverride: kps
+      # CRDs come from the 02-prometheus-crds bundle.
+      crds:
+        enabled: false
+
+      prometheusOperator:
+        # Kept off in the lab: the webhook's CA bundle is patched at runtime,
+        # which Fleet reports as drift, and it needs one more network policy.
+        admissionWebhooks:
+          enabled: false
+        tls:
+          enabled: false
+
+      prometheus:
+        ingress:
+          enabled: true
+          ingressClassName: traefik
+          hosts:
+            - "prometheus.${ .ClusterLabels.domain }"
+          paths:
+            - /
+        prometheusSpec:
+          retention: 7d
+          # Pick up every ServiceMonitor, PodMonitor and rule in the cluster,
+          # not only the ones labelled with this Helm release.
+          serviceMonitorSelectorNilUsesHelmValues: false
+          podMonitorSelectorNilUsesHelmValues: false
+          ruleSelectorNilUsesHelmValues: false
+          probeSelectorNilUsesHelmValues: false
+          scrapeConfigSelectorNilUsesHelmValues: false
+          resources:
+            requests:
+              cpu: 200m
+              memory: 1Gi
+          storageSpec:
+            volumeClaimTemplate:
+              spec:
+                storageClassName: local-path
+                accessModes:
+                  - ReadWriteOnce
+                resources:
+                  requests:
+                    storage: 20Gi
+
+      alertmanager:
+        ingress:
+          enabled: true
+          ingressClassName: traefik
+          hosts:
+            - "alertmanager.${ .ClusterLabels.domain }"
+          paths:
+            - /
+
+      grafana:
+        fullnameOverride: grafana
+        # The admin password is never stored in Git. Create this secret by hand (Part 9).
+        admin:
+          existingSecret: grafana-admin
+          userKey: admin-user
+          passwordKey: admin-password
+        ingress:
+          enabled: true
+          ingressClassName: traefik
+          hosts:
+            - "grafana.${ .ClusterLabels.domain }"
+
+      # RKE2 runs the control plane as static pods labelled component=<name>.
+      # The matching RKE2 settings are in /etc/rancher/rke2/config.yaml (Part 3).
+      kubeProxy:
+        service:
+          selector:
+            component: kube-proxy

@@ -1,0 +1,20 @@
+# Istio CNI node agent. It sets up traffic redirection for sidecars, so
+# application pods need no NET_ADMIN/NET_RAW init container and can pass
+# the Pod Security "baseline" profile.
+defaultNamespace: istio-system
+labels:
+  baseline.lab/component: istio-cni
+helm:
+  releaseName: istio-cni
+  repo: https://blob.istio.io/istio-release/charts
+  chart: cni
+  version: 1.32.1
+  values:
+    # RKE2 with Canal uses the standard CNI paths. They are the chart
+    # defaults; they are spelled out because K3s and others differ.
+    cniBinDir: /opt/cni/bin
+    cniConfDir: /etc/cni/net.d
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: istio-base

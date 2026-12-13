@@ -1,0 +1,18 @@
+# Demo tenant: Istio's Bookinfo sample, used to exercise the whole baseline
+# (sidecar injection, mTLS, traces, logs, policies, network policies).
+# Remove this path from the repo for a cluster that should only get the platform.
+defaultNamespace: bookinfo
+labels:
+  baseline.lab/component: bookinfo
+helm:
+  releaseName: bookinfo
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: istio-ingress
+  - selector:
+      matchLabels:
+        baseline.lab/component: istio-config
+  - selector:
+      matchLabels:
+        baseline.lab/component: kyverno-policies

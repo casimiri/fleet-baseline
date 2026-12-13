@@ -1,0 +1,41 @@
+# Shared Istio ingress gateway for mesh workloads.
+# Traefik already owns host ports 80/443 (Rancher and the platform UIs), so
+# the gateway is published on fixed NodePorts 30080 (HTTP) and 30443 (HTTPS).
+defaultNamespace: istio-ingress
+labels:
+  baseline.lab/component: istio-ingress
+helm:
+  # The release name becomes the Deployment name and the pod label istio=ingressgateway.
+  releaseName: istio-ingressgateway
+  repo: https://blob.istio.io/istio-release/charts
+  chart: gateway
+  version: 1.32.1
+  values:
+    autoscaling:
+      enabled: false
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+    service:
+      type: NodePort
+      ports:
+        - name: status-port
+          port: 15021
+          protocol: TCP
+          targetPort: 15021
+          nodePort: 30021
+        - name: http2
+          port: 80
+          protocol: TCP
+          targetPort: 80
+          nodePort: 30080
+        - name: https
+          port: 443
+          protocol: TCP
+          targetPort: 443
+          nodePort: 30443
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: istiod

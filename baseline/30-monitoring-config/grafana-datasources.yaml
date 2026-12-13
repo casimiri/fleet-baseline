@@ -1,0 +1,39 @@
+# Grafana's sidecar loads every ConfigMap in the monitoring namespace that
+# carries the label grafana_datasource=1. Prometheus itself is added by the chart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: baseline-datasources
+  namespace: monitoring
+  labels:
+    grafana_datasource: "1"
+data:
+  baseline-datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Loki
+        uid: loki
+        type: loki
+        access: proxy
+        url: http://loki.logging.svc.cluster.local:3100
+        jsonData:
+          maxLines: 1000
+          # Turns the trace_id field of Envoy access logs into a link to Jaeger.
+          derivedFields:
+            - name: trace_id
+              matcherRegex: '"trace_id":"(\w+)"'
+              url: '$${__value.raw}'
+              datasourceUid: jaeger
+      - name: Jaeger
+        uid: jaeger
+        type: jaeger
+        access: proxy
+        url: http://jaeger.tracing.svc.cluster.local:16686
+        jsonData:
+          # From a span, jump to every log line that carries its trace ID.
+          tracesToLogsV2:
+            datasourceUid: loki
+            spanStartTimeShift: -5m
+            spanEndTimeShift: 5m
+            customQuery: true
+            query: '{namespace=~".+"} |= "$${__trace.traceId}"'

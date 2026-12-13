@@ -1,0 +1,26 @@
+# Pod Security Standards (baseline profile) as Kyverno ValidatingPolicies.
+# Audit mode: violations are reported, nothing is blocked.
+defaultNamespace: kyverno
+labels:
+  baseline.lab/component: kyverno-pss
+helm:
+  releaseName: kyverno-policies
+  repo: https://kyverno.github.io/kyverno/
+  chart: kyverno-policies
+  version: 3.10.0
+  values:
+    podSecurityStandard: baseline
+    validationFailureAction: Audit
+    # Platform components that need host access by design. Excluding them
+    # keeps the policy reports readable.
+    vpolExclude:
+      excludeNamespaces:
+        - kube-system
+        - istio-system
+        - monitoring
+        - logging
+        - local-path-storage
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: kyverno

@@ -1,0 +1,17 @@
+# Prometheus Operator CRDs (ServiceMonitor, PodMonitor, PrometheusRule, ...).
+# Installed on their own so that every other bundle can ship ServiceMonitors
+# without waiting for the whole monitoring stack.
+# Chart 33.0.2 carries the CRDs of operator v0.95.2, the version used by
+# kube-prometheus-stack 96.2.1. Upgrade the two together.
+defaultNamespace: monitoring
+labels:
+  baseline.lab/component: prometheus-crds
+helm:
+  releaseName: prometheus-operator-crds
+  repo: https://prometheus-community.github.io/helm-charts
+  chart: prometheus-operator-crds
+  version: 33.0.2
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: namespaces

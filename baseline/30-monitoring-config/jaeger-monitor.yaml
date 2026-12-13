@@ -1,0 +1,14 @@
+# The Jaeger chart has no ServiceMonitor of its own.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: jaeger
+  namespace: tracing
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: jaeger
+      app.kubernetes.io/component: all-in-one
+  endpoints:
+    - port: internal-metrics
+      interval: 30s

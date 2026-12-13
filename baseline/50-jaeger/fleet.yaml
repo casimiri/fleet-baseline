@@ -1,0 +1,28 @@
+# Jaeger v2 (chart 4.21.0, app 2.23.0): a single all-in-one pod with in-memory
+# storage. Traces are lost when the pod restarts, which is fine for a lab.
+defaultNamespace: tracing
+labels:
+  baseline.lab/component: jaeger
+helm:
+  # Release name "jaeger" gives the Service jaeger.tracing.svc
+  # (OTLP gRPC 4317, OTLP HTTP 4318, UI and query API 16686, metrics 8888).
+  releaseName: jaeger
+  repo: https://jaegertracing.github.io/helm-charts
+  chart: jaeger
+  version: 4.21.0
+  values:
+    jaeger:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+      ingress:
+        enabled: true
+        ingressClassName: traefik
+        pathType: Prefix
+        hosts:
+          - "jaeger.${ .ClusterLabels.domain }"
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: namespaces

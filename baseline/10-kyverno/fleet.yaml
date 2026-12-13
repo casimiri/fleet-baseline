@@ -1,0 +1,55 @@
+# Kyverno 1.20 policy engine (chart 3.10.0).
+defaultNamespace: kyverno
+labels:
+  baseline.lab/component: kyverno
+helm:
+  releaseName: kyverno
+  repo: https://kyverno.github.io/kyverno/
+  chart: kyverno
+  version: 3.10.0
+  values:
+    # Kyverno's webhooks skip these namespaces entirely. Its own namespace is
+    # excluded by the chart. The list keeps Rancher, Fleet and the cluster's
+    # own system components working even if Kyverno is down.
+    config:
+      webhooks:
+        namespaceSelector:
+          matchExpressions:
+            - key: kubernetes.io/metadata.name
+              operator: NotIn
+              values:
+                - kube-system
+                - cattle-system
+                - cattle-fleet-system
+                - cattle-fleet-local-system
+                - cattle-fleet-clusters-system
+                - cattle-provisioning-capi-system
+                - cattle-turtles-system
+                - cattle-capi-system
+                - cattle-impersonation-system
+                - cert-manager
+                - local-path-storage
+    # One replica of each controller is enough for a single-node lab.
+    admissionController:
+      replicas: 1
+      serviceMonitor:
+        enabled: true
+    backgroundController:
+      serviceMonitor:
+        enabled: true
+    cleanupController:
+      serviceMonitor:
+        enabled: true
+    reportsController:
+      serviceMonitor:
+        enabled: true
+    # Ship the Kyverno dashboard as a ConfigMap that Grafana's sidecar loads.
+    grafana:
+      enabled: true
+dependsOn:
+  - selector:
+      matchLabels:
+        baseline.lab/component: namespaces
+  - selector:
+      matchLabels:
+        baseline.lab/component: prometheus-crds
