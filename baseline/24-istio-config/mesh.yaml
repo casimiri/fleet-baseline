@@ -19,4 +19,4 @@ spec:
   tracing:
     - providers:
         - name: jaeger-otlp
-      randomSamplingPercentage: 10
+      randomSamplingPercentage: 20
