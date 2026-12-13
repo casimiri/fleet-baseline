@@ -9,7 +9,7 @@ helm:
   chart: loki
   version: 22.0.1
   values:
-    deploymentMode: SimpleScalable
+    deploymentMode: Monolithic
     loki:
       # Single tenant: no X-Scope-OrgID header needed.
       auth_enabled: false
